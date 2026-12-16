@@ -7,17 +7,15 @@ interface FriendPost {
   handle: string;
   label: string;
   photos: string[];
-  dateText: string;
 }
 
-const STORAGE_KEY = "fourcut_app_state_v1";
+const STORAGE_KEY = "fourcut_app_state_v2";
 
 const INITIAL_FRIENDS: FriendPost[] = [
   {
     id: "friend-alice",
     handle: "@alice",
     label: "今日",
-    dateText: "4cut 2026.12.16",
     photos: [
       "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=800&q=80",
@@ -77,10 +75,7 @@ export default function Page() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ myPhotos, friends, slotCount })
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ myPhotos, friends, slotCount }));
     } catch {
       // ignore
     }
@@ -192,4 +187,358 @@ export default function Page() {
   };
 
   const handleSlotSetting = () => {
-    setSlotCount((prev) => (prev === 4 ? 2 :
+    setSlotCount((prev) => {
+      const next = prev === 4 ? 2 : 4;
+      setMyPhotos((photos) => photos.slice(0, next));
+      return next;
+    });
+  };
+
+  const slots = Array.from({ length: slotCount }, (_, i) => i);
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: "#09090b", color: "#f4f4f5", paddingBottom: "88px" }}>
+      <header
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 20,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "12px 16px",
+          borderBottom: "1px solid #27272a",
+          backgroundColor: "rgba(9, 9, 11, 0.92)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span style={{ fontSize: "22px", fontWeight: 900, letterSpacing: "-0.02em", color: "#ffffff" }}>
+            4カット
+          </span>
+          <span
+            style={{
+              fontSize: "12px",
+              fontFamily: "monospace",
+              padding: "4px 10px",
+              borderRadius: "9999px",
+              backgroundColor: "#18181b",
+              border: "1px solid #27272a",
+              color: "#facc15",
+            }}
+          >
+            リセットまで {countdown}
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <button
+            type="button"
+            title="友達招待"
+            onClick={handleInvite}
+            style={{
+              padding: "6px 12px",
+              borderRadius: "9999px",
+              border: "1px solid #3f3f46",
+              backgroundColor: "#18181b",
+              color: "#facc15",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            +招待
+          </button>
+          <button
+            type="button"
+            onClick={handleSlotSetting}
+            style={{
+              padding: "6px 12px",
+              borderRadius: "9999px",
+              border: "1px solid #3f3f46",
+              backgroundColor: "#18181b",
+              color: "#ffffff",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            空き枠設定
+          </button>
+        </div>
+      </header>
+
+      <main style={{ maxWidth: "440px", margin: "0 auto", padding: "16px" }}>
+        {statusMessage && (
+          <div
+            style={{
+              marginBottom: "12px",
+              padding: "8px 12px",
+              borderRadius: "10px",
+              backgroundColor: "#18181b",
+              border: "1px solid #27272a",
+              fontSize: "12px",
+              color: "#e4e4e7",
+            }}
+          >
+            {statusMessage}
+          </div>
+        )}
+
+        {cameraError && (
+          <div
+            style={{
+              marginBottom: "12px",
+              padding: "8px 12px",
+              borderRadius: "10px",
+              backgroundColor: "#450a0a",
+              border: "1px solid #991b1b",
+              fontSize: "12px",
+              color: "#fecaca",
+            }}
+          >
+            {cameraError}
+          </div>
+        )}
+
+        {cameraOpen && (
+          <div
+            style={{
+              marginBottom: "20px",
+              padding: "12px",
+              borderRadius: "14px",
+              backgroundColor: "#18181b",
+              border: "1px solid #3f3f46",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#facc15" }}>
+                {myPhotos.length + 1}枚目を撮影中
+              </span>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <button
+                  type="button"
+                  onClick={() => startCamera(facingMode === "environment" ? "user" : "environment")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #3f3f46",
+                    backgroundColor: "#27272a",
+                    color: "#ffffff",
+                    fontSize: "11px",
+                  }}
+                >
+                  カメラ切替
+                </button>
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #3f3f46",
+                    backgroundColor: "#27272a",
+                    color: "#a1a1aa",
+                    fontSize: "11px",
+                  }}
+                >
+                  閉じる
+                </button>
+              </div>
+            </div>
+
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              style={{
+                width: "100%",
+                aspectRatio: "4 / 3",
+                objectFit: "cover",
+                borderRadius: "10px",
+                backgroundColor: "#000000",
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={capturePhoto}
+              style={{
+                marginTop: "10px",
+                width: "100%",
+                padding: "12px",
+                borderRadius: "10px",
+                border: "none",
+                backgroundColor: "#ffffff",
+                color: "#09090b",
+                fontWeight: 800,
+                fontSize: "14px",
+                cursor: "pointer",
+              }}
+            >
+              シャッターを押す
+            </button>
+          </div>
+        )}
+
+        <section>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginBottom: "14px",
+            }}
+          >
+            <h1 style={{ fontSize: "15px", fontWeight: 800, color: "#ffffff", margin: 0 }}>
+              今日のあなたの4cut ({myPhotos.length}/{slotCount}枚)
+            </h1>
+            <button
+              type="button"
+              onClick={handleReset7Am}
+              style={{
+                background: "none",
+                border: "none",
+                padding: 0,
+                fontSize: "12px",
+                color: "#a1a1aa",
+                textDecoration: "underline",
+                cursor: "pointer",
+              }}
+            >
+              朝7時リセット(テスト)
+            </button>
+          </div>
+
+          <div
+            style={{
+              width: "240px",
+              margin: "0 auto",
+              padding: "14px",
+              backgroundColor: "#050505",
+              border: "1px solid #18181b",
+              borderRadius: "4px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
+            {slots.map((idx) => {
+              const photo = myPhotos[idx];
+              return (
+                <div
+                  key={idx}
+                  onClick={() => !photo && startCamera()}
+                  style={{
+                    width: "100%",
+                    aspectRatio: "4 / 3",
+                    backgroundColor: "#0c0c0e",
+                    border: "1px solid #18181b",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    cursor: photo ? "default" : "pointer",
+                  }}
+                >
+                  {photo ? (
+                    <img
+                      src={photo}
+                      alt={`cut ${idx + 1}`}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span style={{ fontSize: "14px", color: "#52525b", fontWeight: 600 }}>
+                      {idx + 1}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section style={{ marginTop: "32px" }}>
+          <h2 style={{ fontSize: "15px", fontWeight: 800, color: "#ffffff", marginBottom: "12px" }}>
+            友達の4cut
+          </h2>
+
+          {friends.map((f) => (
+            <div
+              key={f.id}
+              style={{
+                padding: "12px",
+                borderRadius: "10px",
+                backgroundColor: "#111113",
+                border: "1px solid #27272a",
+              }}
+            >
+              <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "8px" }}>
+                {f.handle} <span style={{ color: "#a1a1aa", fontWeight: 400 }}>{f.label}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                  backgroundColor: "#050505",
+                  padding: "10px",
+                }}
+              >
+                {f.photos.map((src, i) => (
+                  <img
+                    key={i}
+                    src={src}
+                    alt={`${f.handle}-${i + 1}`}
+                    style={{
+                      width: "100%",
+                      aspectRatio: "4 / 3",
+                      objectFit: "cover",
+                      display: "block",
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      </main>
+
+      <div
+        style={{
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: "12px 16px",
+          backgroundColor: "rgba(9, 9, 11, 0.95)",
+          borderTop: "1px solid #27272a",
+        }}
+      >
+        <div style={{ maxWidth: "440px", margin: "0 auto" }}>
+          <button
+            type="button"
+            onClick={() => startCamera()}
+            disabled={myPhotos.length >= slotCount}
+            style={{
+              width: "100%",
+              padding: "12px",
+              borderRadius: "9999px",
+              border: "none",
+              backgroundColor: myPhotos.length >= slotCount ? "#27272a" : "#ffffff",
+              color: myPhotos.length >= slotCount ? "#71717a" : "#09090b",
+              fontWeight: 800,
+              fontSize: "14px",
+              cursor: myPhotos.length >= slotCount ? "default" : "pointer",
+            }}
+          >
+            {myPhotos.length >= slotCount
+              ? `撮影完了 (${myPhotos.length}/${slotCount}枚)`
+              : `カメラを起動 (${myPhotos.length + 1}枚目を撮る)`}
+          </button>
+        </div>
+      </div>
+
+      <canvas ref={canvasRef} style={{ display: "none" }} />
+    </div>
+  );
+}
